@@ -1,4 +1,4 @@
-name: QuDroid Android Build and Release
+name: QuDroid Android Release
 
 on:
   push:
@@ -18,6 +18,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -33,79 +34,133 @@ jobs:
       - name: Accept Android SDK licenses
         run: |
           SDKM="$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sort -V | tail -n 1)"
-          yes | "$SDKM" --licenses > /dev/null || true
+          if [[ -n "$SDKM" ]]; then
+            yes | "$SDKM" --licenses > /dev/null || true
+          fi
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Bump patch version for main push
+      - name: Make Gradle wrapper executable
+        run: chmod +x ./gradlew
+
+      # Every push to main advances 1.0.x, commits the version file and tags the release.
+      - name: Increment patch version and create tag
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         id: version
         shell: bash
         run: |
           set -euo pipefail
-          source version.properties
-          IFS='.' read -r MAJOR MINOR PATCH <<< "$VERSION_NAME"
-          PATCH=$((PATCH + 1))
-          NEW_VERSION="${MAJOR}.${MINOR}.${PATCH}"
-          NEW_CODE=$((VERSION_CODE + 1))
-          cat > version.properties <<EOF
-          VERSION_NAME=${NEW_VERSION}
-          VERSION_CODE=${NEW_CODE}
-          EOF
-          echo "version=$NEW_VERSION" >> "$GITHUB_OUTPUT"
-          echo "code=$NEW_CODE" >> "$GITHUB_OUTPUT"
+
+          if [[ ! -f version.properties ]]; then
+            printf 'VERSION_NAME=1.0.1\nVERSION_CODE=10001\n' > version.properties
+          fi
+
+          CURRENT_VERSION="$(awk -F= '$1 == "VERSION_NAME" { print $2; exit }' version.properties)"
+          CURRENT_CODE="$(awk -F= '$1 == "VERSION_CODE" { print $2; exit }' version.properties)"
+
+          if [[ ! "$CURRENT_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::VERSION_NAME must be MAJOR.MINOR.PATCH; got: $CURRENT_VERSION"
+            exit 1
+          fi
+          if [[ ! "$CURRENT_CODE" =~ ^[0-9]+$ ]]; then
+            echo "::error::VERSION_CODE must be an integer; got: $CURRENT_CODE"
+            exit 1
+          fi
+
+          IFS='.' read -r MAJOR MINOR PATCH <<< "$CURRENT_VERSION"
+          NEW_VERSION="${MAJOR}.${MINOR}.$((PATCH + 1))"
+          NEW_CODE="$((CURRENT_CODE + 1))"
+          TAG="v${NEW_VERSION}"
+
+          # Write a valid Java .properties file: one key/value pair per line.
+          printf 'VERSION_NAME=%s\nVERSION_CODE=%s\n' "$NEW_VERSION" "$NEW_CODE" > version.properties
+
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add version.properties
-          git commit -m "chore(release): v${NEW_VERSION}"
-          git tag "v${NEW_VERSION}"
+          git commit -m "chore(release): ${TAG}"
+          git tag -a "$TAG" -m "QuDroid ${NEW_VERSION}"
           git push origin HEAD:main
-          git push origin "v${NEW_VERSION}"
+          git push origin "refs/tags/${TAG}"
 
-      - name: Configure release signing (optional but required for in-place app updates)
+          echo "version=${NEW_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "code=${NEW_CODE}" >> "$GITHUB_OUTPUT"
+
+      - name: Configure Android release signing
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: bash
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "No Android signing key configured; this APK will not update an already-installed signed build."
-            exit 0
+          set -euo pipefail
+          if [[ -z "$KEYSTORE_BASE64" || -z "$STORE_PASSWORD" || -z "$KEY_ALIAS" || -z "$KEY_PASSWORD" ]]; then
+            echo "::error::Add ANDROID_KEYSTORE_BASE64, ANDROID_STORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD to GitHub Actions Secrets."
+            echo "::error::The same signing key is needed for Android to install an update over an existing QuDroid app."
+            exit 1
           fi
+
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > release-keystore.jks
           {
-            echo "storeFile=release-keystore.jks"
-            echo "storePassword=$STORE_PASSWORD"
-            echo "keyAlias=$KEY_ALIAS"
-            echo "keyPassword=$KEY_PASSWORD"
+            printf 'storeFile=release-keystore.jks\n'
+            printf 'storePassword=%s\n' "$STORE_PASSWORD"
+            printf 'keyAlias=%s\n' "$KEY_ALIAS"
+            printf 'keyPassword=%s\n' "$KEY_PASSWORD"
           } > keystore.properties
 
-      - name: Make Gradle wrapper executable
-        run: chmod +x ./gradlew
-
-      - name: Build release APK
-        run: ./gradlew --no-daemon --stacktrace assembleStandardRelease
-
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: QuDroid-${{ steps.version.outputs.version || 'pull-request' }}
-          path: app/build/outputs/apk/standard/release/*.apk
-          if-no-files-found: error
-          retention-days: 30
-
-      - name: Publish GitHub Release
+      - name: Build signed Standard Release APK
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: ./gradlew --no-daemon --stacktrace -Dorg.gradle.java.home="$JAVA_HOME" assembleStandardRelease
+
+      # No find command: Bash expands this glob into the APK path(s).
+      - name: Publish APK directly to GitHub Release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
         run: |
-          APK="$(find app/build/outputs/apk/standard/release -maxdepth 1 -type f -name "*.apk" -print -quit)"
-          test -n "$APK"
-          gh release create "v${VERSION}" "$APK" \\
-            --repo "$GITHUB_REPOSITORY" \\
-            --title "QuDroid ${VERSION}" \\
-            --notes "QuDroid version ${VERSION}. Install the attached APK to update."
+          set -euo pipefail
+          shopt -s nullglob
+          APK_FILES=(app/build/outputs/apk/standard/release/*.apk)
+
+          if (( ${#APK_FILES[@]} == 0 )); then
+            echo "::error::No APK found in app/build/outputs/apk/standard/release/"
+            ls -la app/build/outputs/apk/standard/release/ || true
+            exit 1
+          fi
+
+          printf 'Publishing APK asset(s):\n'
+          printf ' - %s\n' "${APK_FILES[@]}"
+
+          cat > release-notes.md <<EOF
+          QuDroid ${VERSION}
+
+          APK attached to this GitHub Release. The in-app update checker reads this repository's releases.
+          EOF
+
+          gh release create "$TAG" "${APK_FILES[@]}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --title "QuDroid ${VERSION}" \
+            --notes-file release-notes.md \
+            --latest
+
+      # PR/manual runs build a debug APK only; they do not publish a release.
+      - name: Build debug APK for pull requests/manual runs
+        if: github.event_name != 'push'
+        run: ./gradlew --no-daemon --stacktrace -Dorg.gradle.java.home="$JAVA_HOME" assembleStandardDebug
+
+      - name: Upload debug APK artifact
+        if: github.event_name != 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: QuDroid-debug-apk
+          path: app/build/outputs/apk/standard/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14

@@ -35,7 +35,7 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Public
-import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.rounded.Send
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.AlertDialog
@@ -87,7 +87,7 @@ import com.qudroid.R
 /** Ссылки проекта — одни и те же в приложении, README и на сайте. */
 object Links {
     const val SITE = "https://aemulator.gt.tc"
-    const val GITHUB = "https://github.com/uxazu/aemulator"
+    const val GITHUB = "https://github.com/Zyoo-0X/QuDroid_Beta"
     const val CHANNEL = "https://t.me/aemulatorofficial"
     const val AUTHOR = "https://github.com/uxazu"
     const val ORIGINAL = "https://t.me/istratii_tech1"
@@ -110,7 +110,7 @@ class AppSettingsActivity : ComponentActivity() {
 }
 
 @Composable
-fun AppSettings(onBack: () -> Unit, onRestyle: () -> Unit) {
+private fun AppSettings(onBack: () -> Unit, onRestyle: () -> Unit) {
     val ctx = LocalContext.current
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     var langDialog by remember { mutableStateOf(false) }
@@ -254,10 +254,10 @@ fun AppSettings(onBack: () -> Unit, onRestyle: () -> Unit) {
             item {
                 Section(stringResource(R.string.as_links)) {
                     Row_(Icons.Rounded.Public, stringResource(R.string.as_site), "aemulator.gt.tc") { open(Links.SITE) }
-                    Row_(Icons.AutoMirrored.Rounded.Send, stringResource(R.string.as_channel), "@aemulatorofficial") { open(Links.CHANNEL) }
+                    Row_(Icons.Rounded.Send, stringResource(R.string.as_channel), "@aemulatorofficial") { open(Links.CHANNEL) }
                     Row_(Icons.Rounded.Person, stringResource(R.string.as_author), "uxazu") { open(Links.AUTHOR) }
                     Row_(Icons.Rounded.History, stringResource(R.string.as_orig), "t.me/istratii_tech1") { open(Links.ORIGINAL) }
-                    Row_(Icons.Rounded.Code, stringResource(R.string.as_github), "github.com/uxazu/aemulator") { open(Links.GITHUB) }
+                    Row_(Icons.Rounded.Code, stringResource(R.string.as_github), "github.com/Zyoo-0X/QuDroid_Beta") { open(Links.GITHUB) }
                 }
             }
 

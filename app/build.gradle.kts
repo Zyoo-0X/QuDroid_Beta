@@ -14,6 +14,15 @@ val signProps = Properties().apply {
 }
 val canSign = signProps.getProperty("storeFile")?.let { rootProject.file(it).isFile } == true
 
+// Read version values as Java properties. Never read the entire file as versionName,
+// or VERSION_CODE and its newline would be included in BuildConfig.VERSION_NAME.
+val appVersionProperties = Properties().apply {
+    rootProject.file("version.properties").takeIf { it.isFile }?.inputStream()?.use { load(it) }
+}
+val appVersionName = appVersionProperties.getProperty("VERSION_NAME", "1.0.1").trim()
+val appVersionCode = appVersionProperties.getProperty("VERSION_CODE", "10001").trim().toIntOrNull()
+    ?: error("version.properties must contain an integer VERSION_CODE")
+
 // Engine guest files: every kernel carries its own copy of most of them (473 MB, 110 MB of it different, all stored
 // uncompressed because of their names). The APK gets each content once, compressed, as assets/blobs/<sha1>, plus
 // assets/engines.idx ("path<TAB>sha1<TAB>size"); the app reads them through core/EngineAssets.kt
@@ -38,12 +47,6 @@ val packEngines = tasks.register("packEngines") {
     }
 }
 tasks.named("preBuild") { dependsOn(packEngines) }
-
-val appVersion = Properties().apply {
-    rootProject.file("version.properties").inputStream().use { load(it) }
-}
-val appVersionName = appVersion.getProperty("VERSION_NAME", "1.0.0")
-val appVersionCode = appVersion.getProperty("VERSION_CODE", "10000").toInt()
 
 android {
     namespace = "com.qudroid"
