@@ -28,8 +28,13 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      # ubuntu-latest sudah ada Android SDK (ANDROID_HOME). android-actions/setup-android@v3
+      # gagal ("Failed to find package 'tools'") jadi tidak digunakan; cukup terima lesen SDK.
+      - name: Accept Android SDK licenses
+        run: |
+          SDKM="$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sort -V | tail -n 1)"
+          echo "sdkmanager: $SDKM"
+          yes | "$SDKM" --licenses > /dev/null || true
 
       - name: Set up Gradle (cache)
         uses: gradle/actions/setup-gradle@v4

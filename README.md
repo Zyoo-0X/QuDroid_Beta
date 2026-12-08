@@ -16,7 +16,7 @@ It commits everything and pushes to `https://github.com/Zyoo-0X/QuDroid_Beta.git
 - `python run.py -m "message"` - custom commit message
 - `python run.py --dry-run` - check only (large files, secrets), no commit or push
 - `python run.py --force` - overwrite `main` on GitHub with this folder (`--force-with-lease`)
-- No Credential Manager? Set `GITHUB_TOKEN` (Personal Access Token with `repo` and `workflow` scopes). The token is never stored or written into the remote URL.
+- No Credential Manager? When GitHub login fails, `run.py` asks for a Personal Access Token (scopes `repo` and `workflow`) and, after a successful push, saves it to `~/.qudroid_github_token` in your user folder - outside this project, so it is never pushed. `python run.py --set-token` replaces it, `python run.py --forget-token` deletes it. `GITHUB_TOKEN` also works.
 
 The helper `run.py` is intentionally ignored by Git and is not uploaded.
 
