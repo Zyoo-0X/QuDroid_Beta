@@ -1,0 +1,4 @@
+{
+  "files.exclude": { "**/.gradle": true, "**/build": true },
+  "java.configuration.updateBuildConfiguration": "automatic"
+}

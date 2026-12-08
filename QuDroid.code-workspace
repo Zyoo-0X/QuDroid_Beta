@@ -1,0 +1,12 @@
+{
+  "folders": [
+    { "path": ".", "name": "QuDroid" }
+  ],
+  "settings": {
+    "files.exclude": {
+      "**/.gradle": true,
+      "**/build": true
+    },
+    "java.configuration.updateBuildConfiguration": "automatic"
+  }
+}
