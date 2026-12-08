@@ -110,7 +110,7 @@ class AppSettingsActivity : ComponentActivity() {
 }
 
 @Composable
-private fun AppSettings(onBack: () -> Unit, onRestyle: () -> Unit) {
+fun AppSettings(onBack: () -> Unit, onRestyle: () -> Unit) {
     val ctx = LocalContext.current
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     var langDialog by remember { mutableStateOf(false) }

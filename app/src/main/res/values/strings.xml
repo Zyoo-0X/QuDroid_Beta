@@ -8,6 +8,13 @@
     <string name="lib_subtitle">Classic Android firmware on a modern phone</string>
     <string name="help">Supported files</string>
     <string name="add_firmware">Add firmware</string>
+    <string name="add_rom">Add ROM</string>
+    <string name="add_rom_subtitle">Import or create a virtual Android system</string>
+    <string name="add_rom_headline">Add a virtual Android</string>
+    <string name="add_rom_description">Import a stock or custom ROM image and turn it into a separate Android environment.</string>
+    <string name="add_rom_library_action">Browse ROM library</string>
+    <string name="add_rom_count">%1$d virtual systems already added</string>
+    <string name="add_rom_formats">Supports ZIP, TAR / MD5, IMG, OTA and factory images</string>
     <string name="settings">Settings</string>
     <string name="delete_title">Delete “%1$s”?</string>
     <string name="delete_text">The system and all data inside it will be deleted (%1$s). The shared memory card folder stays.</string>

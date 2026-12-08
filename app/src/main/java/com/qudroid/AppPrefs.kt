@@ -46,7 +46,7 @@ object AppPrefs {
     fun theme(ctx: Context): Int = sp(ctx).getInt("theme", THEME_SYSTEM)
     fun setTheme(ctx: Context, v: Int) = sp(ctx).edit().putInt("theme", v).apply()
 
-    fun dynamicColor(ctx: Context): Boolean = sp(ctx).getBoolean("dynamic", false)
+    fun dynamicColor(ctx: Context): Boolean = sp(ctx).getBoolean("dynamic", android.os.Build.VERSION.SDK_INT >= 31)
     fun setDynamicColor(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean("dynamic", v).apply()
 
     fun autoCheckUpdates(ctx: Context): Boolean = sp(ctx).getBoolean("auto_check_updates", true)

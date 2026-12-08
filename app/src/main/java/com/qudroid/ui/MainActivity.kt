@@ -1,17 +1,20 @@
 package com.qudroid.ui
 
 import android.Manifest
+import android.app.Activity
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.text.format.Formatter
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +27,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Checkbox
@@ -33,6 +39,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.rounded.FileOpen
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -41,6 +48,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AddCircle
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.Android
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
@@ -166,10 +176,11 @@ fun Library(model: LibraryModel) {
     var resetFor by remember { mutableStateOf<GuestImage?>(null) }
     var renameFor by remember { mutableStateOf<GuestImage?>(null) }
     var help by remember { mutableStateOf(false) }
-    var addMenu by remember { mutableStateOf(false) }
+    var selectedTab by remember { mutableStateOf(0) }
     var library by remember { mutableStateOf(false) }
     var containerFrom by remember { mutableStateOf<GuestImage?>(null) }
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    BackHandler(enabled = selectedTab != 0) { selectedTab = 0 }
 
     val scope = rememberCoroutineScope()
     var updateState by remember { mutableStateOf<UpdateState>(UpdateState.Idle) }
@@ -210,47 +221,112 @@ fun Library(model: LibraryModel) {
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         topBar = {
-            LargeFlexibleTopAppBar(
-                title = { Text("QuDroid") },
-                subtitle = { Text(stringResource(R.string.lib_subtitle)) },
-                actions = { IconButton(onClick = { help = true }) { Icon(Icons.Rounded.Info, stringResource(R.string.help)) }
-                    IconButton(onClick = { ctx.startActivity(Intent(ctx, AppSettingsActivity::class.java)) }) { Icon(Icons.Rounded.Settings, stringResource(R.string.settings)) } },
-                scrollBehavior = scroll,
-            )
+            if (selectedTab != 2) {
+                LargeFlexibleTopAppBar(
+                    title = { Text(if (selectedTab == 1) stringResource(R.string.add_rom) else "QuDroid") },
+                    subtitle = {
+                        Text(
+                            if (selectedTab == 1) stringResource(R.string.add_rom_subtitle)
+                            else stringResource(R.string.lib_subtitle)
+                        )
+                    },
+                    actions = {
+                        IconButton(onClick = { help = true }) {
+                            Icon(Icons.Rounded.Info, stringResource(R.string.help))
+                        }
+                    },
+                    scrollBehavior = scroll,
+                )
+            }
         },
-        floatingActionButton = {
-            HomeFab(expanded = addMenu, onToggle = { addMenu = it },
-                onImport = { pick.launch(arrayOf("*/*")) }, onLibrary = { library = true })
+        bottomBar = {
+            NavigationBar(
+                containerColor = MaterialTheme.colorScheme.surface,
+                tonalElevation = 4.dp,
+            ) {
+                NavigationBarItem(
+                    selected = selectedTab == 0,
+                    onClick = { selectedTab = 0 },
+                    icon = { Icon(Icons.Rounded.Home, contentDescription = null) },
+                    label = { Text(stringResource(R.string.home)) },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                    ),
+                )
+                NavigationBarItem(
+                    selected = selectedTab == 1,
+                    onClick = { selectedTab = 1 },
+                    icon = { Icon(Icons.Rounded.AddCircle, contentDescription = null) },
+                    label = { Text(stringResource(R.string.add_rom)) },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                    ),
+                )
+                NavigationBarItem(
+                    selected = selectedTab == 2,
+                    onClick = { selectedTab = 2 },
+                    icon = { Icon(Icons.Rounded.Settings, contentDescription = null) },
+                    label = { Text(stringResource(R.string.settings)) },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                    ),
+                )
+            }
         },
     ) { pad ->
-        val full: androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope.() -> androidx.compose.foundation.lazy.grid.GridItemSpan =
-            { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }
-        androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
-            columns = androidx.compose.foundation.lazy.grid.GridCells.Adaptive(148.dp),
-            modifier = Modifier.fillMaxSize().padding(pad),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 120.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item(span = full) { StorageAccessCard() }
-            item(span = full) {
-                AnimatedVisibility(imp.active || imp.error != null || imp.done != null) {
-                    ImportCard(imp, onCancel = model::cancelImport, onDismiss = model::dismissImport)
+        Box(Modifier.fillMaxSize().padding(pad)) {
+            when (selectedTab) {
+                0 -> {
+                    val full: androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope.() -> androidx.compose.foundation.lazy.grid.GridItemSpan =
+                        { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }
+                    androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                        columns = androidx.compose.foundation.lazy.grid.GridCells.Adaptive(148.dp),
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        item(span = full) { HomeWelcomeCard(machineCount = images.size, onAddRom = { selectedTab = 1 }) }
+                        item(span = full) { StorageAccessCard() }
+                        item(span = full) {
+                            AnimatedVisibility(imp.active || imp.error != null || imp.done != null) {
+                                ImportCard(imp, onCancel = model::cancelImport, onDismiss = model::dismissImport)
+                            }
+                        }
+                        if (images.isEmpty() && !imp.active) item(span = full) { EmptyState(onHelp = { help = true }) }
+                        items(images.size, key = { images[it].id }) { i ->
+                            val img = images[i]
+                            MachineCard(
+                                img,
+                                baseName = images.firstOrNull { it.id == img.baseId }?.name,
+                                modifier = Modifier.animateItem(),
+                                onStart = { VmActivity.start(ctx, img.id) },
+                                onSettings = { settingsFor = img },
+                                onRename = { renameFor = img },
+                                onNewMachine = { containerFrom = img },
+                                onReset = { resetFor = img },
+                                onDelete = { deleteFor = img },
+                            )
+                        }
+                    }
                 }
-            }
-            if (images.isEmpty() && !imp.active) item(span = full) { EmptyState(onHelp = { help = true }) }
-            items(images.size, key = { images[it].id }) { i ->
-                val img = images[i]
-                MachineCard(
-                    img,
-                    baseName = images.firstOrNull { it.id == img.baseId }?.name,
-                    modifier = Modifier.animateItem(),
-                    onStart = { VmActivity.start(ctx, img.id) },
-                    onSettings = { settingsFor = img },
-                    onRename = { renameFor = img },
-                    onNewMachine = { containerFrom = img },
-                    onReset = { resetFor = img },
-                    onDelete = { deleteFor = img },
+                1 -> AddRomScreen(
+                    machineCount = images.size,
+                    importState = imp,
+                    onImportFile = { pick.launch(arrayOf("*/*")) },
+                    onOpenLibrary = { library = true },
+                    onCancelImport = model::cancelImport,
+                    onDismissImport = model::dismissImport,
+                )
+                else -> AppSettings(
+                    onBack = { selectedTab = 0 },
+                    onRestyle = { (ctx as? Activity)?.recreate() },
                 )
             }
         }
@@ -458,6 +534,110 @@ private fun ContainerDialog(
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         },
     )
+}
+
+@Composable
+private fun AddRomScreen(
+    machineCount: Int,
+    importState: ImportState,
+    onImportFile: () -> Unit,
+    onOpenLibrary: () -> Unit,
+    onCancelImport: () -> Unit,
+    onDismissImport: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .padding(horizontal = 18.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Card(
+            shape = MaterialTheme.shapes.extraLarge,
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(
+                    modifier = Modifier.size(56.dp).clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Rounded.Android, contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(32.dp))
+                }
+                Text(
+                    stringResource(R.string.add_rom_headline),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+                Text(
+                    stringResource(R.string.add_rom_description),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
+                )
+                Button(onClick = onImportFile, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Rounded.FileOpen, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.add_import))
+                }
+            }
+        }
+
+        ElevatedCard(
+            onClick = onOpenLibrary,
+            shape = MaterialTheme.shapes.extraLarge,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Box(
+                    modifier = Modifier.size(48.dp).clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.secondaryContainer),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Rounded.Inventory2, contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.add_rom_library_action),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                    Text(stringResource(R.string.add_container_sub),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+
+        AnimatedVisibility(importState.active || importState.error != null || importState.done != null) {
+            ImportCard(importState, onCancel = onCancelImport, onDismiss = onDismissImport)
+        }
+
+        Card(
+            shape = MaterialTheme.shapes.large,
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.help_title), style = MaterialTheme.typography.titleMedium,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                Text(stringResource(R.string.add_rom_formats),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.add_rom_count, machineCount),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary)
+            }
+        }
+    }
 }
 
 /** Доступ ко всем файлам: общая папка гостя в «Внутренний накопитель/QuDroid». */
