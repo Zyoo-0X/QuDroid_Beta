@@ -94,8 +94,8 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.Circle
-import androidx.compose.material.icons.rounded.VolumeDown
-import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.automirrored.rounded.VolumeDown
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -734,9 +734,9 @@ class VmActivity : ComponentActivity() {
                     DropdownMenuItem(text = { Text(stringResource(R.string.m_minimize)) }, leadingIcon = { Icon(Icons.Rounded.Close, null) },
                         onClick = { menu = false; moveTaskToBack(true) })
                     HorizontalDivider()
-                    DropdownMenuItem(text = { Text(stringResource(R.string.vol_up)) }, leadingIcon = { Icon(Icons.Rounded.VolumeUp, null) },
+                    DropdownMenuItem(text = { Text(stringResource(R.string.vol_up)) }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.VolumeUp, null) },
                         onClick = { vm.input.press(InputService.KEY_VOLUMEUP) })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.vol_down)) }, leadingIcon = { Icon(Icons.Rounded.VolumeDown, null) },
+                    DropdownMenuItem(text = { Text(stringResource(R.string.vol_down)) }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.VolumeDown, null) },
                         onClick = { vm.input.press(InputService.KEY_VOLUMEDOWN) })
                     DropdownMenuItem(text = { Text(stringResource(R.string.power)) }, leadingIcon = { Icon(Icons.Rounded.PowerSettingsNew, null) },
                         onClick = { menu = false; vm.input.press(InputService.KEY_POWER) })
@@ -876,8 +876,8 @@ class VmActivity : ComponentActivity() {
                 "recents" -> Icon(Icons.Rounded.CropSquare, d, m)
                 "menu" -> Icon(Icons.Rounded.Menu, d, m)
                 "search" -> Icon(Icons.Rounded.Search, d, m)
-                "volup" -> Icon(Icons.Rounded.VolumeUp, d, m)
-                "voldown" -> Icon(Icons.Rounded.VolumeDown, d, m)
+                "volup" -> Icon(Icons.AutoMirrored.Rounded.VolumeUp, d, m)
+                "voldown" -> Icon(Icons.AutoMirrored.Rounded.VolumeDown, d, m)
                 "power" -> Icon(Icons.Rounded.PowerSettingsNew, d, m)
                 else -> Icon(Icons.Rounded.Gamepad, d, m)
             }
