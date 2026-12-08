@@ -1,4 +1,4 @@
-name: Android Build
+name: QuDroid Android Build and Release
 
 on:
   push:
@@ -8,19 +8,21 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
-  group: android-build-${{ github.ref }}
-  cancel-in-progress: true
+  group: qudroid-release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -28,29 +30,79 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      # ubuntu-latest sudah ada Android SDK (ANDROID_HOME). android-actions/setup-android@v3
-      # gagal ("Failed to find package 'tools'") jadi tidak digunakan; cukup terima lesen SDK.
       - name: Accept Android SDK licenses
         run: |
           SDKM="$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sort -V | tail -n 1)"
-          echo "sdkmanager: $SDKM"
           yes | "$SDKM" --licenses > /dev/null || true
 
-      - name: Set up Gradle (cache)
+      - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+
+      - name: Bump patch version for main push
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          source version.properties
+          IFS='.' read -r MAJOR MINOR PATCH <<< "$VERSION_NAME"
+          PATCH=$((PATCH + 1))
+          NEW_VERSION="${MAJOR}.${MINOR}.${PATCH}"
+          NEW_CODE=$((VERSION_CODE + 1))
+          printf 'VERSION_NAME=%s\\nVERSION_CODE=%s\\n' "$NEW_VERSION" "$NEW_CODE" > version.properties
+          echo "version=$NEW_VERSION" >> "$GITHUB_OUTPUT"
+          echo "code=$NEW_CODE" >> "$GITHUB_OUTPUT"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add version.properties
+          git commit -m "chore(release): v${NEW_VERSION}"
+          git tag "v${NEW_VERSION}"
+          git push origin HEAD:main
+          git push origin "v${NEW_VERSION}"
+
+      - name: Configure release signing (optional but required for in-place app updates)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "No Android signing key configured; this APK will not update an already-installed signed build."
+            exit 0
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > release-keystore.jks
+          {
+            echo "storeFile=release-keystore.jks"
+            echo "storePassword=$STORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > keystore.properties
 
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
 
-      # -Dorg.gradle.java.home memaksa guna JDK runner, walaupun gradle.properties
-      # pernah mengandungi path Windows (C:/Program Files/...) yang tidak wujud di Linux.
-      - name: Build debug APK
-        run: ./gradlew --no-daemon --stacktrace -Dorg.gradle.java.home="$JAVA_HOME" assembleStandardDebug
+      - name: Build release APK
+        run: ./gradlew --no-daemon --stacktrace assembleStandardRelease
 
-      - name: Upload APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: QuDroid-debug-apk
-          path: app/build/outputs/apk/standard/debug/*.apk
+          name: QuDroid-${{ steps.version.outputs.version || 'pull-request' }}
+          path: app/build/outputs/apk/standard/release/*.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          APK="$(find app/build/outputs/apk/standard/release -maxdepth 1 -name '*.apk' -print -quit)"
+          test -n "$APK"
+          gh release create "v${VERSION}" "$APK" \\
+            --repo "$GITHUB_REPOSITORY" \\
+            --title "QuDroid ${VERSION}" \\
+            --notes "QuDroid version ${VERSION}. Install the attached APK to update."

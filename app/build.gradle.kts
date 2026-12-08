@@ -39,6 +39,12 @@ val packEngines = tasks.register("packEngines") {
 }
 tasks.named("preBuild") { dependsOn(packEngines) }
 
+val appVersion = Properties().apply {
+    rootProject.file("version.properties").inputStream().use { load(it) }
+}
+val appVersionName = appVersion.getProperty("VERSION_NAME", "1.0.0")
+val appVersionCode = appVersion.getProperty("VERSION_CODE", "10000").toInt()
+
 android {
     namespace = "com.qudroid"
     compileSdk = 36
@@ -48,8 +54,8 @@ android {
         // 28: гостевые бинарники запускаются из каталога данных приложения (W^X для targetSdk>=29)
         //noinspection ExpiredTargetSdkVersion
         targetSdk = 28
-        versionCode = 3
-        versionName = "0.0.0.3"
+        versionCode = appVersionCode
+        versionName = appVersionName
         ndk { abiFilters += listOf("arm64-v8a") }
     }
 
