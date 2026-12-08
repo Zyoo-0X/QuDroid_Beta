@@ -1,0 +1,25 @@
+# Samakan hujung baris supaya projek boleh dibina di Windows dan Linux (GitHub Actions).
+* text=auto
+
+# Skrip ini mesti kekal LF supaya boleh dijalankan di Linux/macOS.
+gradlew text eol=lf
+*.sh text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.bat text eol=crlf
+
+# Fail binari: jangan ubah.
+*.png binary
+*.jpg binary
+*.webp binary
+*.jar binary
+*.so binary
+*.zip binary
+*.gz binary
+*.tar binary
+*.img binary
+*.apk binary
+
+# Fail enjin guest disalin ke APK seadanya - tiada penukaran langsung.
+app/src/main/assets/** -text
+app/src/main/jniLibs/** binary

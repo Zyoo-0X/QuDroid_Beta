@@ -3,10 +3,59 @@
     { "path": ".", "name": "QuDroid" }
   ],
   "settings": {
+    "files.eol": "\n",
     "files.exclude": {
       "**/.gradle": true,
-      "**/build": true
+      "**/build": true,
+      "**/.kotlin": true
     },
-    "java.configuration.updateBuildConfiguration": "automatic"
+    "files.watcherExclude": {
+      "**/.git/objects/**": true,
+      "**/.gradle/**": true,
+      "**/build/**": true,
+      "**/app/src/main/assets/engines/**": true,
+      "**/app/src/main/jniLibs/**": true
+    },
+    "search.exclude": {
+      "**/build": true,
+      "**/app/src/main/assets/engines": true,
+      "**/app/src/main/jniLibs": true
+    },
+    "java.configuration.updateBuildConfiguration": "automatic",
+    "yaml.schemas": {
+      "https://json.schemastore.org/github-workflow.json": ".github/workflows/*.yml"
+    }
+  },
+  "extensions": {
+    "recommendations": [
+      "github.vscode-github-actions",
+      "fwcd.kotlin",
+      "vscjava.vscode-java-pack",
+      "ms-python.python"
+    ]
+  },
+  "tasks": {
+    "version": "2.0.0",
+    "tasks": [
+      {
+        "label": "Push ke GitHub (run.py)",
+        "type": "shell",
+        "command": "python run.py",
+        "problemMatcher": []
+      },
+      {
+        "label": "Semak sebelum push (dry-run)",
+        "type": "shell",
+        "command": "python run.py --dry-run",
+        "problemMatcher": []
+      },
+      {
+        "label": "Build debug APK",
+        "type": "shell",
+        "command": "./gradlew assembleStandardDebug",
+        "windows": { "command": ".\\gradlew.bat assembleStandardDebug" },
+        "problemMatcher": []
+      }
+    ]
   }
 }

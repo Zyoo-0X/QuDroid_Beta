@@ -1,4 +1,17 @@
 {
-  "files.exclude": { "**/.gradle": true, "**/build": true },
+  "files.eol": "\n",
+  "files.exclude": { "**/.gradle": true, "**/build": true, "**/.kotlin": true },
+  "files.watcherExclude": {
+    "**/.git/objects/**": true,
+    "**/.gradle/**": true,
+    "**/build/**": true,
+    "**/app/src/main/assets/engines/**": true,
+    "**/app/src/main/jniLibs/**": true
+  },
+  "search.exclude": {
+    "**/build": true,
+    "**/app/src/main/assets/engines": true,
+    "**/app/src/main/jniLibs": true
+  },
   "java.configuration.updateBuildConfiguration": "automatic"
 }
