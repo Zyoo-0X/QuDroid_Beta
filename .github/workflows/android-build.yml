@@ -68,12 +68,28 @@ jobs:
             exit 1
           fi
 
-          IFS='.' read -r MAJOR MINOR PATCH <<< "$CURRENT_VERSION"
-          NEW_VERSION="${MAJOR}.${MINOR}.$((PATCH + 1))"
-          NEW_CODE="$((CURRENT_CODE + 1))"
-          TAG="v${NEW_VERSION}"
+          IFS='.' read -r MAJOR MINOR CURRENT_PATCH <<< "$CURRENT_VERSION"
+          NEXT_PATCH=$((CURRENT_PATCH + 1))
 
-          # Write a valid Java .properties file: one key/value pair per line.
+          # Skip versions whose tags already exist locally or on origin.
+          # This handles tags left behind by earlier failed Actions runs.
+          while true; do
+            NEW_VERSION="${MAJOR}.${MINOR}.${NEXT_PATCH}"
+            TAG="v${NEW_VERSION}"
+
+            REMOTE_TAGS="$(git ls-remote --tags origin "refs/tags/${TAG}")"
+            if git show-ref --verify --quiet "refs/tags/${TAG}" || [[ -n "$REMOTE_TAGS" ]]; then
+              echo "Tag ${TAG} already exists; trying the next patch version."
+              NEXT_PATCH=$((NEXT_PATCH + 1))
+              continue
+            fi
+            break
+          done
+
+          PATCH_INCREMENT=$((NEXT_PATCH - CURRENT_PATCH))
+          NEW_CODE=$((CURRENT_CODE + PATCH_INCREMENT))
+
+          # Keep Java properties on separate lines, with no embedded newline in VERSION_NAME.
           printf 'VERSION_NAME=%s\nVERSION_CODE=%s\n' "$NEW_VERSION" "$NEW_CODE" > version.properties
 
           git config user.name "github-actions[bot]"
@@ -81,6 +97,7 @@ jobs:
           git add version.properties
           git commit -m "chore(release): ${TAG}"
           git tag -a "$TAG" -m "QuDroid ${NEW_VERSION}"
+
           git push origin HEAD:main
           git push origin "refs/tags/${TAG}"
 
